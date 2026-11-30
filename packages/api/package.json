@@ -1,0 +1,22 @@
+{
+  "name": "@hyke/api",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "dev": "node --import tsx/esm src/index.ts"
+  },
+  "dependencies": {
+    "@fastify/sensible": "^5.6.0",
+    "@hyke/core": "*",
+    "@hyke/db": "*",
+    "fastify": "^4.28.1"
+  },
+  "devDependencies": {
+    "@types/node": "*",
+    "tsx": "^4.11.0",
+    "typescript": "*",
+    "vitest": "*"
+  }
+}
