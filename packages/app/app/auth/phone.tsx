@@ -33,7 +33,12 @@ export default function PhoneScreen() {
     onSuccess: (data) => {
       router.push({
         pathname: '/auth/otp',
-        params: { phone: normalise(phone), userId: data.userId, _otp: data.otp },
+        params: {
+          phone:  normalise(phone),
+          userId: data.userId,
+          // _otp is only present in non-production — omit when server doesn't send it
+          ...(data.otp ? { _otp: data.otp } : {}),
+        },
       });
     },
     onError: (e) => setErr(e instanceof Error ? e.message : 'Something went wrong'),

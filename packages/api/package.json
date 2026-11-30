@@ -12,6 +12,7 @@
     "@fastify/sensible": "^5.6.0",
     "@hyke/core": "*",
     "@hyke/db": "*",
+    "africastalking": "^0.7.9",
     "fastify": "^4.28.1"
   },
   "devDependencies": {

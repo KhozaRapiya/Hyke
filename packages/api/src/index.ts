@@ -16,6 +16,10 @@ import {
   makePaymentTokenRepo,
 } from '@hyke/db';
 import { buildApp } from './app.js';
+import {
+  createAfricasTalkingSms,
+  createConsoleSms,
+} from './services/sms.js';
 
 const { Pool } = pg;
 
@@ -31,7 +35,22 @@ const repos = {
   paymentTokens: makePaymentTokenRepo(db as Parameters<typeof makePaymentTokenRepo>[0]),
 };
 
-const app  = buildApp(repos);
+// ── SMS provider ───────────────────────────────────────────────────────────────
+const atApiKey   = process.env['AT_API_KEY'];
+const atUsername = process.env['AT_USERNAME'];
+const atSenderId = process.env['AT_SENDER_ID'];   // optional
+
+let smsService;
+if (atApiKey && atUsername) {
+  // Real Africa's Talking — created async because the AT factory is async
+  smsService = await createAfricasTalkingSms(atApiKey, atUsername, atSenderId);
+  console.log('[SMS] Africa\'s Talking provider active (username:', atUsername, ')');
+} else {
+  smsService = createConsoleSms();
+  console.warn('[SMS] AT_API_KEY / AT_USERNAME not set — using console stub. OTP codes will be logged to stdout.');
+}
+
+const app  = buildApp(repos, { smsService });
 const port = Number(process.env['PORT'] ?? 3000);
 
 await app.listen({ port, host: '0.0.0.0' });

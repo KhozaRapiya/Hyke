@@ -12,13 +12,16 @@
 import type { FastifyInstance } from 'fastify';
 import { createUser, generateOtp, verifyOtp, OtpError, ZA } from '@hyke/core';
 import type { Repos } from '@hyke/db';
+import type { SmsService } from '../services/sms.js';
+import { createConsoleSms } from '../services/sms.js';
 import { serialiseUser } from '../serialise.js';
 
 export async function authRoutes(
   app: FastifyInstance,
-  opts: { repos: Repos },
+  opts: { repos: Repos; smsService?: SmsService },
 ) {
   const { users, otps } = opts.repos;
+  const sms = opts.smsService ?? createConsoleSms();
 
   // ── POST /auth/request-otp ─────────────────────────────────────────────────
   app.post<{
@@ -59,9 +62,16 @@ export async function authRoutes(
     });
     await otps.insert(otp);
 
-    // Dev stub — return the OTP code in the response.
-    // In production: send via SMS and omit this field.
-    return reply.status(200).send({ userId: user.id, otp: otp.code });
+    // Send the code via SMS (real AT in production, console stub in dev)
+    await sms.sendOtp(user.phone, otp.code);
+
+    // Return the OTP in non-production environments so tests & dev can read it
+    // without needing an actual phone.  In production the field is absent.
+    const isProduction = process.env['NODE_ENV'] === 'production';
+    return reply.status(200).send({
+      userId: user.id,
+      ...(isProduction ? {} : { otp: otp.code }),
+    });
   });
 
   // ── POST /auth/verify-otp ──────────────────────────────────────────────────

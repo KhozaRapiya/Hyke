@@ -10,6 +10,7 @@ import sensible from '@fastify/sensible';
 import jwt from '@fastify/jwt';
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import type { Repos } from '@hyke/db';
+import type { SmsService } from './services/sms.js';
 import { tripRoutes }   from './routes/trips.js';
 import { offerRoutes }  from './routes/offers.js';
 import { bookingRoutes } from './routes/bookings.js';
@@ -18,7 +19,10 @@ import { userRoutes }   from './routes/users.js';
 
 const DEFAULT_JWT_SECRET = 'hyke-dev-jwt-secret-32-chars-min!!';
 
-export function buildApp(repos: Repos, opts?: { jwtSecret?: string }) {
+export function buildApp(
+  repos: Repos,
+  opts?: { jwtSecret?: string; smsService?: SmsService },
+) {
   const app = Fastify({ logger: false });
 
   // sensible adds: reply.notFound(), reply.badRequest(), etc., plus a
@@ -43,7 +47,7 @@ export function buildApp(repos: Repos, opts?: { jwtSecret?: string }) {
   app.register(tripRoutes,    { prefix: '/trips',    repos });
   app.register(offerRoutes,   { prefix: '/',         repos });
   app.register(bookingRoutes, { prefix: '/bookings', repos });
-  app.register(authRoutes,    { prefix: '/auth',     repos });
+  app.register(authRoutes,    { prefix: '/auth',     repos, smsService: opts?.smsService });
   app.register(userRoutes,    { prefix: '/',         repos });
 
   // Health check

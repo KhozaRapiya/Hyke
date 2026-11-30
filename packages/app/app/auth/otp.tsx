@@ -75,7 +75,10 @@ export default function OtpScreen() {
       <View style={styles.container}>
         <Text style={styles.heading}>Enter the code</Text>
         <Text style={styles.sub}>
-          Sent to <Text style={styles.phone}>{phone}</Text>
+          {_otp
+            ? <>Sent to <Text style={styles.phone}>{phone}</Text></>
+            : <>Check your SMS at <Text style={styles.phone}>{phone}</Text> for the code</>
+          }
         </Text>
 
         {/* 6-digit boxes */}
