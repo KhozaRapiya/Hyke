@@ -9,6 +9,7 @@ import type {
   TripRequest,
   DriverOffer,
   Booking,
+  User,
 } from '@hyke/core';
 
 /** Convert bigint cents → number. Safe for all realistic ZAR amounts. */
@@ -45,6 +46,16 @@ export function serialiseOffer(o: DriverOffer) {
     status:         o.status,
     expiresAt:      o.expiresAt.toISOString(),
     createdAt:      o.createdAt.toISOString(),
+  };
+}
+
+export function serialiseUser(u: User) {
+  return {
+    id:        u.id,
+    phone:     u.phone,
+    name:      u.name,
+    role:      u.role,
+    createdAt: u.createdAt.toISOString(),
   };
 }
 

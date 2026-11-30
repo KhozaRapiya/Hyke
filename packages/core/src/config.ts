@@ -38,6 +38,9 @@ export interface RegionConfig {
   driverOfferExpiryMs: number;        // 900_000    = 15 minutes
   maxSeatsPerBooking: number;         // 4
   minOfferCents: bigint;              // 5_000 = R50 minimum fare per seat
+
+  /* Auth / OTP */
+  otpExpiryMs: number;                // 600_000 = 10 minutes
 }
 
 export const ZA: RegionConfig = {
@@ -70,6 +73,8 @@ export const ZA: RegionConfig = {
   driverOfferExpiryMs: 15 * 60 * 1000,
   maxSeatsPerBooking: 4,
   minOfferCents: 5_000n,
+
+  otpExpiryMs: 10 * 60 * 1000,       // 10 minutes
 };
 
 const regions: Record<string, RegionConfig> = { ZA };

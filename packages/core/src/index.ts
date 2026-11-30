@@ -10,3 +10,5 @@ export * from './payout.js';
 export * from './trip.js';
 export * from './offer.js';
 export * from './booking.js';
+export * from './user.js';
+export * from './otp.js';

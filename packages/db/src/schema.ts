@@ -1,5 +1,5 @@
 /**
- * Drizzle ORM schema — Hyke core tables (trip flow).
+ * Drizzle ORM schema — Hyke core tables.
  *
  * All monetary amounts are stored as bigint cents (ZAR minor units).
  * IDs are UUIDs generated server-side.
@@ -13,6 +13,44 @@ import {
   timestamp,
   bigint,
 } from 'drizzle-orm/pg-core';
+
+// ── Users ────────────────────────────────────────────────────────────────────
+
+export const users = pgTable('users', {
+  id:        text('id').primaryKey(),
+  phone:     text('phone').notNull().unique(),
+  name:      text('name'),
+  /** UserRole: 'rider' | 'driver' */
+  role:      text('role').notNull().default('rider'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── OTPs ─────────────────────────────────────────────────────────────────────
+
+export const otps = pgTable('otps', {
+  id:        text('id').primaryKey(),
+  userId:    text('user_id').notNull().references(() => users.id),
+  code:      text('code').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt:    timestamp('used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── Payment Methods (tokenized) ───────────────────────────────────────────────
+
+export const paymentMethods = pgTable('payment_methods', {
+  id:        text('id').primaryKey(),
+  userId:    text('user_id').notNull().references(() => users.id),
+  /** 'peach' | 'stitch' | 'ozow' | 'capitec_pay' */
+  gateway:   text('gateway').notNull(),
+  /** Gateway-issued tokenized card/bank reference — never raw card numbers. */
+  token:     text('token').notNull(),
+  last4:     text('last4'),
+  /** 'visa' | 'mastercard' | 'eft' */
+  scheme:    text('scheme'),
+  isDefault: boolean('is_default').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // ── Trip Requests ────────────────────────────────────────────────────────────
 

@@ -11,13 +11,20 @@ import type {
   OfferStatus,
   Booking,
   BookingStatus,
+  User,
+  UserRole,
+  Otp,
 } from '@hyke/core';
-import type { Repos } from '@hyke/db';
+import type { Repos, PaymentToken } from '@hyke/db';
 
 export function makeInMemoryRepos(): Repos {
-  const tripMap    = new Map<string, TripRequest>();
-  const offerMap   = new Map<string, DriverOffer>();
-  const bookingMap = new Map<string, Booking>();
+  const tripMap         = new Map<string, TripRequest>();
+  const offerMap        = new Map<string, DriverOffer>();
+  const bookingMap      = new Map<string, Booking>();
+  const userMap         = new Map<string, User>();
+  const userByPhone     = new Map<string, string>();       // phone → id
+  const otpMap          = new Map<string, Otp>();
+  const paymentTokenMap = new Map<string, PaymentToken>();
 
   return {
     trips: {
@@ -49,6 +56,47 @@ export function makeInMemoryRepos(): Repos {
         const b = bookingMap.get(id);
         if (b) b.status = status as BookingStatus;
       },
+    },
+
+    users: {
+      async findById(id)       { return userMap.get(id) ?? null; },
+      async findByPhone(phone) {
+        const id = userByPhone.get(phone);
+        return id ? (userMap.get(id) ?? null) : null;
+      },
+      async insert(user) {
+        userMap.set(user.id, user);
+        userByPhone.set(user.phone, user.id);
+      },
+      async update(id, fields) {
+        const u = userMap.get(id);
+        if (!u) return;
+        if (fields.name !== undefined) u.name = fields.name;
+        if (fields.role !== undefined) u.role = fields.role as UserRole;
+      },
+    },
+
+    otps: {
+      async insert(otp) { otpMap.set(otp.id, otp); },
+      async findPending(userId) {
+        const now = new Date();
+        const pending = [...otpMap.values()].find(
+          o => o.userId === userId && o.usedAt === null && now < o.expiresAt,
+        );
+        return pending ?? null;
+      },
+      async markUsed(id, usedAt) {
+        const o = otpMap.get(id);
+        // Otp is readonly; replace the entry with an updated copy
+        if (o) otpMap.set(id, { ...o, usedAt });
+      },
+    },
+
+    paymentTokens: {
+      async findByUserId(userId) {
+        return [...paymentTokenMap.values()].filter(pt => pt.userId === userId);
+      },
+      async insert(pt) { paymentTokenMap.set(pt.id, pt); },
     },
   };
 }

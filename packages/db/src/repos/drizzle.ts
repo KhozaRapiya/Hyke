@@ -4,7 +4,7 @@
  * These are used in production. Tests use in-memory stubs instead.
  */
 
-import { eq } from 'drizzle-orm';
+import { eq, and, isNull, gt } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type {
   TripRequest,
@@ -14,10 +14,13 @@ import type {
   Booking,
   BookingStatus,
   PaymentMethod,
+  User,
+  UserRole,
+  Otp,
 } from '@hyke/core';
 import { money } from '@hyke/core';
-import { tripRequests, driverOffers, bookings } from '../schema.js';
-import type { TripRepo, OfferRepo, BookingRepo } from './types.js';
+import { tripRequests, driverOffers, bookings, users, otps, paymentMethods } from '../schema.js';
+import type { TripRepo, OfferRepo, BookingRepo, UserRepo, OtpRepo, PaymentTokenRepo, PaymentToken } from './types.js';
 
 type DB = NodePgDatabase<Record<string, never>>;
 
@@ -185,6 +188,132 @@ export function makeBookingRepo(db: DB): BookingRepo {
       await db.update(bookings)
         .set({ status })
         .where(eq(bookings.id, id));
+    },
+  };
+}
+
+// ── UserRepo ──────────────────────────────────────────────────────────────────
+
+function rowToUser(row: typeof users.$inferSelect): User {
+  return {
+    id:        row.id,
+    phone:     row.phone,
+    name:      row.name ?? null,
+    role:      row.role as UserRole,
+    createdAt: row.createdAt,
+  };
+}
+
+export function makeUserRepo(db: DB): UserRepo {
+  return {
+    async findById(id) {
+      const rows = await db.select().from(users).where(eq(users.id, id));
+      return rows[0] ? rowToUser(rows[0]) : null;
+    },
+
+    async findByPhone(phone) {
+      const rows = await db.select().from(users).where(eq(users.phone, phone));
+      return rows[0] ? rowToUser(rows[0]) : null;
+    },
+
+    async insert(user) {
+      await db.insert(users).values({
+        id:        user.id,
+        phone:     user.phone,
+        name:      user.name ?? undefined,
+        role:      user.role,
+        createdAt: user.createdAt,
+      });
+    },
+
+    async update(id, fields) {
+      const patch: Record<string, unknown> = {};
+      if (fields.name !== undefined) patch['name'] = fields.name;
+      if (fields.role !== undefined) patch['role'] = fields.role;
+      if (Object.keys(patch).length) {
+        await db.update(users).set(patch).where(eq(users.id, id));
+      }
+    },
+  };
+}
+
+// ── OtpRepo ───────────────────────────────────────────────────────────────────
+
+function rowToOtp(row: typeof otps.$inferSelect): Otp {
+  return {
+    id:        row.id,
+    userId:    row.userId,
+    code:      row.code,
+    expiresAt: row.expiresAt,
+    usedAt:    row.usedAt ?? null,
+    createdAt: row.createdAt,
+  };
+}
+
+export function makeOtpRepo(db: DB): OtpRepo {
+  return {
+    async insert(otp) {
+      await db.insert(otps).values({
+        id:        otp.id,
+        userId:    otp.userId,
+        code:      otp.code,
+        expiresAt: otp.expiresAt,
+        createdAt: otp.createdAt,
+      });
+    },
+
+    async findPending(userId) {
+      const now = new Date();
+      const rows = await db.select().from(otps).where(
+        and(
+          eq(otps.userId, userId),
+          isNull(otps.usedAt),
+          gt(otps.expiresAt, now),
+        ),
+      );
+      return rows[0] ? rowToOtp(rows[0]) : null;
+    },
+
+    async markUsed(id, usedAt) {
+      await db.update(otps).set({ usedAt }).where(eq(otps.id, id));
+    },
+  };
+}
+
+// ── PaymentTokenRepo ──────────────────────────────────────────────────────────
+
+function rowToPaymentToken(row: typeof paymentMethods.$inferSelect): PaymentToken {
+  return {
+    id:        row.id,
+    userId:    row.userId,
+    gateway:   row.gateway,
+    token:     row.token,
+    last4:     row.last4 ?? null,
+    scheme:    row.scheme ?? null,
+    isDefault: row.isDefault,
+    createdAt: row.createdAt,
+  };
+}
+
+export function makePaymentTokenRepo(db: DB): PaymentTokenRepo {
+  return {
+    async findByUserId(userId) {
+      const rows = await db.select().from(paymentMethods)
+        .where(eq(paymentMethods.userId, userId));
+      return rows.map(rowToPaymentToken);
+    },
+
+    async insert(pt) {
+      await db.insert(paymentMethods).values({
+        id:        pt.id,
+        userId:    pt.userId,
+        gateway:   pt.gateway,
+        token:     pt.token,
+        last4:     pt.last4 ?? undefined,
+        scheme:    pt.scheme ?? undefined,
+        isDefault: pt.isDefault,
+        createdAt: pt.createdAt,
+      });
     },
   };
 }
