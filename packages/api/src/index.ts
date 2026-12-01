@@ -20,6 +20,10 @@ import {
   createAfricasTalkingSms,
   createConsoleSms,
 } from './services/sms.js';
+import {
+  createExpoNotifications,
+  createConsoleNotifications,
+} from './services/notifications.js';
 
 const { Pool } = pg;
 
@@ -50,7 +54,18 @@ if (atApiKey && atUsername) {
   console.warn('[SMS] AT_API_KEY / AT_USERNAME not set — using console stub. OTP codes will be logged to stdout.');
 }
 
-const app  = buildApp(repos, { smsService });
+// ── Push notifications ─────────────────────────────────────────────────────────
+// expo-server-sdk is installed — always use the real service.
+// In dev, tokens will be missing so notifications silently no-op.
+const notificationService = process.env['NODE_ENV'] === 'production'
+  ? createExpoNotifications()
+  : createConsoleNotifications();
+
+console.log(
+  `[Notifications] Provider: ${process.env['NODE_ENV'] === 'production' ? 'Expo (real)' : 'console stub'}`,
+);
+
+const app  = buildApp(repos, { smsService, notificationService });
 const port = Number(process.env['PORT'] ?? 3000);
 
 await app.listen({ port, host: '0.0.0.0' });

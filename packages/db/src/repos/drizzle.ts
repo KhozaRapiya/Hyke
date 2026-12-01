@@ -200,6 +200,7 @@ function rowToUser(row: typeof users.$inferSelect): User {
     phone:     row.phone,
     name:      row.name ?? null,
     role:      row.role as UserRole,
+    pushToken: row.pushToken ?? null,
     createdAt: row.createdAt,
   };
 }
@@ -233,6 +234,10 @@ export function makeUserRepo(db: DB): UserRepo {
       if (Object.keys(patch).length) {
         await db.update(users).set(patch).where(eq(users.id, id));
       }
+    },
+
+    async savePushToken(id, token) {
+      await db.update(users).set({ pushToken: token }).where(eq(users.id, id));
     },
   };
 }

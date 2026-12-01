@@ -1,8 +1,9 @@
 /**
  * User profile routes — requires a valid JWT.
  *
- * GET  /me       — return the authenticated user's profile
- * PATCH /me      — update name and/or role
+ * GET  /me             — return the authenticated user's profile
+ * PATCH /me            — update name and/or role
+ * POST /me/push-token  — register an Expo push token for this device
  */
 
 import type { FastifyInstance, FastifyRequest, FastifyReply } from 'fastify';
@@ -59,5 +60,26 @@ export async function userRoutes(
     if (role !== undefined) user.role = role;
 
     return reply.send(serialiseUser(user));
+  });
+
+  // ── POST /me/push-token ────────────────────────────────────────────────────
+  app.post<{
+    Body: { token: string };
+  }>('/me/push-token', {
+    preHandler: [authenticate],
+    schema: {
+      body: {
+        type: 'object',
+        required: ['token'],
+        properties: {
+          token: { type: 'string', minLength: 1, maxLength: 200 },
+        },
+        additionalProperties: false,
+      },
+    },
+  }, async (req, reply) => {
+    const { sub } = req.user as { sub: string };
+    await users.savePushToken(sub, req.body.token);
+    return reply.status(204).send();
   });
 }

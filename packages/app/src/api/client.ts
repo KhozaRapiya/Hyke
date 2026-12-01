@@ -129,6 +129,14 @@ export function updateMe(token: string, fields: { name?: string; role?: 'rider' 
   });
 }
 
+export function savePushToken(token: string, pushToken: string) {
+  return request<void>('/me/push-token', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ token: pushToken }),
+  });
+}
+
 // ── Trips ──────────────────────────────────────────────────────────────────
 
 export function getOpenTrips(token: string) {

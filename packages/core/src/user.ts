@@ -12,6 +12,8 @@ export interface User {
   readonly phone: string;
   name: string | null;
   role: UserRole;
+  /** Expo push token for push notifications — null if not yet registered. */
+  pushToken: string | null;
   readonly createdAt: Date;
 }
 
@@ -20,6 +22,7 @@ export function createUser(input: {
   phone: string;
   role?: UserRole;
   name?: string;
+  pushToken?: string | null;
   now?: Date;
 }): User {
   return {
@@ -27,6 +30,7 @@ export function createUser(input: {
     phone:     input.phone,
     name:      input.name ?? null,
     role:      input.role ?? 'rider',
+    pushToken: input.pushToken ?? null,
     createdAt: input.now ?? new Date(),
   };
 }

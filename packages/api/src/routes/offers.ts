@@ -15,13 +15,28 @@ import {
   ZA,
 } from '@hyke/core';
 import type { Repos } from '@hyke/db';
+import type { NotificationService } from '../services/notifications.js';
 import { serialiseOffer, serialiseBooking } from '../serialise.js';
 
 export async function offerRoutes(
   app: FastifyInstance,
-  opts: { repos: Repos },
+  opts: { repos: Repos; notificationService?: NotificationService },
 ) {
-  const { trips, offers, bookings } = opts.repos;
+  const { trips, offers, bookings, users } = opts.repos;
+  const notifications = opts.notificationService;
+
+  /** Fire-and-forget helper — notification failures never crash the request. */
+  async function notify(userId: string, title: string, body: string, data?: Record<string, unknown>) {
+    if (!notifications) return;
+    try {
+      const user = await users.findById(userId);
+      if (user?.pushToken) {
+        await notifications.sendNotification(user.pushToken, title, body, data);
+      }
+    } catch {
+      // Swallow — notifications are best-effort
+    }
+  }
 
   // ── POST /trips/:tripId/offers ─────────────────────────────────────────────
   app.post<{
@@ -71,6 +86,15 @@ export async function offerRoutes(
     if (trip.status === 'open') {
       await trips.updateStatus(trip.id, 'negotiating');
     }
+
+    // Notify the rider that a driver made an offer
+    void notify(
+      trip.riderId,
+      '🚗 New offer on your Hyke!',
+      `A driver offered R${req.body.pricePerSeatCents / 100}/seat for your ` +
+        `${trip.route.originCity} → ${trip.route.destinationCity} trip`,
+      { screen: 'trip', tripId: trip.id, offerId: offer.id },
+    );
 
     return reply.status(201).send(serialiseOffer(offer));
   });
@@ -142,11 +166,27 @@ export async function offerRoutes(
       await trips.updateStatus(trip.id, 'booked');
       await bookings.insert(booking);
 
+      // Notify the driver that their offer was accepted
+      void notify(
+        offer.driverId,
+        '✅ Your offer was accepted!',
+        `Ride booked: ${trip.route.originCity} → ${trip.route.destinationCity}`,
+        { screen: 'booking', bookingId: booking.id },
+      );
+
       return reply.send({ accepted: true, booking: serialiseBooking(booking) });
     }
 
-    // Rejected
+    // Rejected — notify driver
     await offers.updateStatus(offer.id, 'rejected');
+
+    void notify(
+      offer.driverId,
+      '❌ Offer not taken',
+      `The rider passed on your offer for ${trip.route.originCity} → ${trip.route.destinationCity}`,
+      { screen: 'trips' },
+    );
+
     return reply.send({ accepted: false, booking: null });
   });
 }

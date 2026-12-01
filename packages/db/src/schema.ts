@@ -22,6 +22,8 @@ export const users = pgTable('users', {
   name:      text('name'),
   /** UserRole: 'rider' | 'driver' */
   role:      text('role').notNull().default('rider'),
+  /** Expo push notification token — null until the user registers from a device. */
+  pushToken: text('push_token'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

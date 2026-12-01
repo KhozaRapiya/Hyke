@@ -74,6 +74,10 @@ export function makeInMemoryRepos(): Repos {
         if (fields.name !== undefined) u.name = fields.name;
         if (fields.role !== undefined) u.role = fields.role as UserRole;
       },
+      async savePushToken(id, token) {
+        const u = userMap.get(id);
+        if (u) u.pushToken = token;
+      },
     },
 
     otps: {

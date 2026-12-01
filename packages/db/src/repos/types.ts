@@ -51,6 +51,8 @@ export interface UserRepo {
   findByPhone(phone: string): Promise<User | null>;
   insert(user: User): Promise<void>;
   update(id: string, fields: Partial<Pick<User, 'name' | 'role'>>): Promise<void>;
+  /** Store or replace the Expo push token for this user. */
+  savePushToken(id: string, token: string): Promise<void>;
 }
 
 // ── OTPs ──────────────────────────────────────────────────────────────────────
