@@ -17,10 +17,12 @@ import type {
   User,
   UserRole,
   Otp,
+  DriverVerification,
+  DriverVerificationStatus,
 } from '@hyke/core';
 import { money } from '@hyke/core';
-import { tripRequests, driverOffers, bookings, users, otps, paymentMethods } from '../schema.js';
-import type { TripRepo, OfferRepo, BookingRepo, UserRepo, OtpRepo, PaymentTokenRepo, PaymentToken } from './types.js';
+import { tripRequests, driverOffers, bookings, users, otps, paymentMethods, driverVerifications } from '../schema.js';
+import type { TripRepo, OfferRepo, BookingRepo, UserRepo, OtpRepo, PaymentTokenRepo, PaymentToken, DriverVerificationRepo } from './types.js';
 
 type DB = NodePgDatabase<Record<string, never>>;
 
@@ -196,12 +198,13 @@ export function makeBookingRepo(db: DB): BookingRepo {
 
 function rowToUser(row: typeof users.$inferSelect): User {
   return {
-    id:        row.id,
-    phone:     row.phone,
-    name:      row.name ?? null,
-    role:      row.role as UserRole,
-    pushToken: row.pushToken ?? null,
-    createdAt: row.createdAt,
+    id:           row.id,
+    phone:        row.phone,
+    name:         row.name ?? null,
+    role:         row.role as UserRole,
+    pushToken:    row.pushToken ?? null,
+    driverStatus: (row.driverStatus ?? 'unverified') as DriverVerificationStatus,
+    createdAt:    row.createdAt,
   };
 }
 
@@ -238,6 +241,72 @@ export function makeUserRepo(db: DB): UserRepo {
 
     async savePushToken(id, token) {
       await db.update(users).set({ pushToken: token }).where(eq(users.id, id));
+    },
+
+    async updateDriverStatus(id, status) {
+      await db.update(users).set({ driverStatus: status }).where(eq(users.id, id));
+    },
+  };
+}
+
+// ── DriverVerificationRepo ────────────────────────────────────────────────────
+
+function rowToDriverVerification(row: typeof driverVerifications.$inferSelect): DriverVerification {
+  return {
+    id:              row.id,
+    driverId:        row.driverId,
+    idDocumentUrl:   row.idDocumentUrl,
+    licenceUrl:      row.licenceUrl,
+    vehiclePhotoUrl: row.vehiclePhotoUrl,
+    selfieUrl:       row.selfieUrl,
+    idNumber:        row.idNumber,
+    status:          row.status as Exclude<DriverVerificationStatus, 'unverified'>,
+    notes:           row.notes ?? null,
+    submittedAt:     row.submittedAt,
+    reviewedAt:      row.reviewedAt ?? null,
+  };
+}
+
+export function makeDriverVerificationRepo(db: DB): DriverVerificationRepo {
+  return {
+    async findByDriverId(driverId) {
+      const rows = await db.select().from(driverVerifications)
+        .where(eq(driverVerifications.driverId, driverId))
+        .orderBy(driverVerifications.submittedAt);
+      // Return the most recent submission
+      return rows.length > 0 ? rowToDriverVerification(rows[rows.length - 1]!) : null;
+    },
+
+    async findById(id) {
+      const rows = await db.select().from(driverVerifications)
+        .where(eq(driverVerifications.id, id));
+      return rows[0] ? rowToDriverVerification(rows[0]) : null;
+    },
+
+    async insert(verification) {
+      await db.insert(driverVerifications).values({
+        id:              verification.id,
+        driverId:        verification.driverId,
+        idDocumentUrl:   verification.idDocumentUrl,
+        licenceUrl:      verification.licenceUrl,
+        vehiclePhotoUrl: verification.vehiclePhotoUrl,
+        selfieUrl:       verification.selfieUrl,
+        idNumber:        verification.idNumber,
+        status:          verification.status,
+        notes:           verification.notes ?? undefined,
+        submittedAt:     verification.submittedAt,
+        reviewedAt:      verification.reviewedAt ?? undefined,
+      });
+    },
+
+    async updateStatus(id, status, notes, reviewedAt) {
+      await db.update(driverVerifications)
+        .set({
+          status,
+          notes:      notes ?? undefined,
+          reviewedAt: reviewedAt ?? undefined,
+        })
+        .where(eq(driverVerifications.id, id));
     },
   };
 }

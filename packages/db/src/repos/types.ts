@@ -15,6 +15,8 @@ import type {
   User,
   UserRole,
   Otp,
+  DriverVerification,
+  DriverVerificationStatus,
 } from '@hyke/core';
 
 // ── Trip Requests ─────────────────────────────────────────────────────────────
@@ -53,7 +55,26 @@ export interface UserRepo {
   update(id: string, fields: Partial<Pick<User, 'name' | 'role'>>): Promise<void>;
   /** Store or replace the Expo push token for this user. */
   savePushToken(id: string, token: string): Promise<void>;
+  /** Sync the denormalised driver verification status on the user row. */
+  updateDriverStatus(id: string, status: DriverVerificationStatus): Promise<void>;
 }
+
+// ── Driver Verifications ──────────────────────────────────────────────────────
+
+export interface DriverVerificationRepo {
+  /** Most recent verification submission for this driver (or null). */
+  findByDriverId(driverId: string): Promise<DriverVerification | null>;
+  findById(id: string): Promise<DriverVerification | null>;
+  insert(verification: DriverVerification): Promise<void>;
+  updateStatus(
+    id: string,
+    status: Exclude<DriverVerificationStatus, 'unverified'>,
+    notes?: string | null,
+    reviewedAt?: Date | null,
+  ): Promise<void>;
+}
+
+export type { DriverVerification, DriverVerificationStatus };
 
 // ── OTPs ──────────────────────────────────────────────────────────────────────
 
@@ -94,4 +115,5 @@ export interface Repos {
   users: UserRepo;
   otps: OtpRepo;
   paymentTokens: PaymentTokenRepo;
+  driverVerifications: DriverVerificationRepo;
 }

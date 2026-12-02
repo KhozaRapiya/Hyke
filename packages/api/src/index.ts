@@ -14,6 +14,7 @@ import {
   makeUserRepo,
   makeOtpRepo,
   makePaymentTokenRepo,
+  makeDriverVerificationRepo,
 } from '@hyke/db';
 import { buildApp } from './app.js';
 import {
@@ -24,6 +25,10 @@ import {
   createExpoNotifications,
   createConsoleNotifications,
 } from './services/notifications.js';
+import {
+  createMieIdentityCheck,
+  createConsoleIdentityCheck,
+} from './services/identity-check.js';
 
 const { Pool } = pg;
 
@@ -31,12 +36,13 @@ const pool = new Pool({ connectionString: process.env['DATABASE_URL'] });
 const db   = drizzle(pool);
 
 const repos = {
-  trips:         makeTripRepo(db as Parameters<typeof makeTripRepo>[0]),
-  offers:        makeOfferRepo(db as Parameters<typeof makeOfferRepo>[0]),
-  bookings:      makeBookingRepo(db as Parameters<typeof makeBookingRepo>[0]),
-  users:         makeUserRepo(db as Parameters<typeof makeUserRepo>[0]),
-  otps:          makeOtpRepo(db as Parameters<typeof makeOtpRepo>[0]),
-  paymentTokens: makePaymentTokenRepo(db as Parameters<typeof makePaymentTokenRepo>[0]),
+  trips:               makeTripRepo(db as Parameters<typeof makeTripRepo>[0]),
+  offers:              makeOfferRepo(db as Parameters<typeof makeOfferRepo>[0]),
+  bookings:            makeBookingRepo(db as Parameters<typeof makeBookingRepo>[0]),
+  users:               makeUserRepo(db as Parameters<typeof makeUserRepo>[0]),
+  otps:                makeOtpRepo(db as Parameters<typeof makeOtpRepo>[0]),
+  paymentTokens:       makePaymentTokenRepo(db as Parameters<typeof makePaymentTokenRepo>[0]),
+  driverVerifications: makeDriverVerificationRepo(db as Parameters<typeof makeDriverVerificationRepo>[0]),
 };
 
 // ── SMS provider ───────────────────────────────────────────────────────────────
@@ -65,7 +71,16 @@ console.log(
   `[Notifications] Provider: ${process.env['NODE_ENV'] === 'production' ? 'Expo (real)' : 'console stub'}`,
 );
 
-const app  = buildApp(repos, { smsService, notificationService });
+// ── Identity check ─────────────────────────────────────────────────────────────
+const identityCheckService = process.env['MIE_API_KEY']
+  ? createMieIdentityCheck()
+  : createConsoleIdentityCheck();
+
+console.log(
+  `[IdentityCheck] Provider: ${process.env['MIE_API_KEY'] ? 'MIE (stub)' : 'console stub'}`,
+);
+
+const app  = buildApp(repos, { smsService, notificationService, identityCheckService });
 const port = Number(process.env['PORT'] ?? 3000);
 
 await app.listen({ port, host: '0.0.0.0' });

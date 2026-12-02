@@ -14,17 +14,20 @@ import type {
   User,
   UserRole,
   Otp,
+  DriverVerification,
+  DriverVerificationStatus,
 } from '@hyke/core';
 import type { Repos, PaymentToken } from '@hyke/db';
 
 export function makeInMemoryRepos(): Repos {
-  const tripMap         = new Map<string, TripRequest>();
-  const offerMap        = new Map<string, DriverOffer>();
-  const bookingMap      = new Map<string, Booking>();
-  const userMap         = new Map<string, User>();
-  const userByPhone     = new Map<string, string>();       // phone → id
-  const otpMap          = new Map<string, Otp>();
-  const paymentTokenMap = new Map<string, PaymentToken>();
+  const tripMap                = new Map<string, TripRequest>();
+  const offerMap               = new Map<string, DriverOffer>();
+  const bookingMap             = new Map<string, Booking>();
+  const userMap                = new Map<string, User>();
+  const userByPhone            = new Map<string, string>();       // phone → id
+  const otpMap                 = new Map<string, Otp>();
+  const paymentTokenMap        = new Map<string, PaymentToken>();
+  const driverVerificationMap  = new Map<string, DriverVerification>();
 
   return {
     trips: {
@@ -78,6 +81,10 @@ export function makeInMemoryRepos(): Repos {
         const u = userMap.get(id);
         if (u) u.pushToken = token;
       },
+      async updateDriverStatus(id, status) {
+        const u = userMap.get(id);
+        if (u) u.driverStatus = status;
+      },
     },
 
     otps: {
@@ -101,6 +108,29 @@ export function makeInMemoryRepos(): Repos {
         return [...paymentTokenMap.values()].filter(pt => pt.userId === userId);
       },
       async insert(pt) { paymentTokenMap.set(pt.id, pt); },
+    },
+
+    driverVerifications: {
+      async findByDriverId(driverId) {
+        const all = [...driverVerificationMap.values()]
+          .filter(v => v.driverId === driverId)
+          .sort((a, b) => a.submittedAt.getTime() - b.submittedAt.getTime());
+        return all[all.length - 1] ?? null;
+      },
+      async findById(id) {
+        return driverVerificationMap.get(id) ?? null;
+      },
+      async insert(verification) {
+        driverVerificationMap.set(verification.id, { ...verification });
+      },
+      async updateStatus(id, status, notes, reviewedAt) {
+        const v = driverVerificationMap.get(id);
+        if (v) {
+          v.status     = status as Exclude<DriverVerificationStatus, 'unverified'>;
+          v.notes      = notes ?? null;
+          v.reviewedAt = reviewedAt ?? null;
+        }
+      },
     },
   };
 }

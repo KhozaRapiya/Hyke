@@ -19,12 +19,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { getOpenTrips } from '@/api/client';
 import { useAuthStore } from '@/store/auth';
+import { useDriverVerification } from '@/hooks/useDriverVerification';
 import { TripCard } from '@/components/TripCard';
-import { colors, spacing, font } from '@/theme';
+import { colors, spacing, font, radius } from '@/theme';
 
 export default function DriverHome() {
   const router        = useRouter();
   const { token, user } = useAuthStore();
+  const { driverStatus } = useDriverVerification();
 
   const { data: trips, isLoading, error, refetch } = useQuery({
     queryKey: ['trips', 'open'],
@@ -51,6 +53,40 @@ export default function DriverHome() {
           <Ionicons name="refresh-outline" size={22} color={colors.textSub} />
         </TouchableOpacity>
       </View>
+
+      {/* Verification banner — shown until approved */}
+      {driverStatus !== 'approved' && (
+        <TouchableOpacity
+          style={[
+            styles.verifyBanner,
+            driverStatus === 'under_review' && { borderColor: colors.primary + '55' },
+            driverStatus === 'rejected'     && { borderColor: colors.error + '55' },
+          ]}
+          onPress={() => router.push('/(tabs)/driver/verify')}
+          activeOpacity={0.8}
+        >
+          <Ionicons
+            name={
+              driverStatus === 'under_review' ? 'search-outline'
+              : driverStatus === 'rejected'   ? 'close-circle-outline'
+              : 'shield-checkmark-outline'
+            }
+            size={18}
+            color={
+              driverStatus === 'under_review' ? colors.primary
+              : driverStatus === 'rejected'   ? colors.error
+              : colors.warning
+            }
+          />
+          <Text style={styles.verifyText}>
+            {driverStatus === 'under_review' ? 'Verification under review'
+            : driverStatus === 'rejected'    ? 'Verification rejected — re-submit'
+            : driverStatus === 'pending'     ? 'Documents received — processing'
+            : 'Verify your driver profile'}
+          </Text>
+          <Ionicons name="chevron-forward" size={16} color={colors.textSub} />
+        </TouchableOpacity>
+      )}
 
       {/* Sub-heading */}
       {!isLoading && !error && (
@@ -155,5 +191,24 @@ const styles = StyleSheet.create({
     fontSize:   font.size.sm,
     fontWeight: font.weight.medium,
     marginTop:  spacing.xs,
+  },
+  verifyBanner: {
+    flexDirection:   'row',
+    alignItems:      'center',
+    gap:             spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius:    radius.md,
+    borderWidth:     1,
+    borderColor:     colors.warning + '55',
+    marginHorizontal: spacing.lg,
+    marginBottom:    spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical:   spacing.sm,
+  },
+  verifyText: {
+    flex:       1,
+    color:      colors.text,
+    fontSize:   font.size.sm,
+    fontWeight: font.weight.medium,
   },
 });

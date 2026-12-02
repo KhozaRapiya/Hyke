@@ -1,6 +1,17 @@
 export type UserRole = 'rider' | 'driver';
 
 /**
+ * Driver verification status denormalised on the user row for fast checks.
+ * Mirrors DriverVerificationStatus but includes 'unverified' (the default).
+ */
+export type DriverVerificationStatus =
+  | 'unverified'
+  | 'pending'
+  | 'under_review'
+  | 'approved'
+  | 'rejected';
+
+/**
  * A Hyke user (rider or driver).
  *
  * Phone number is the primary identity — no email, no password.
@@ -14,6 +25,11 @@ export interface User {
   role: UserRole;
   /** Expo push token for push notifications — null if not yet registered. */
   pushToken: string | null;
+  /**
+   * Denormalised driver verification status — allows fast online/offline checks
+   * without joining the driver_verifications table on every request.
+   */
+  driverStatus: DriverVerificationStatus;
   readonly createdAt: Date;
 }
 
@@ -23,14 +39,16 @@ export function createUser(input: {
   role?: UserRole;
   name?: string;
   pushToken?: string | null;
+  driverStatus?: DriverVerificationStatus;
   now?: Date;
 }): User {
   return {
-    id:        input.id,
-    phone:     input.phone,
-    name:      input.name ?? null,
-    role:      input.role ?? 'rider',
-    pushToken: input.pushToken ?? null,
-    createdAt: input.now ?? new Date(),
+    id:           input.id,
+    phone:        input.phone,
+    name:         input.name ?? null,
+    role:         input.role ?? 'rider',
+    pushToken:    input.pushToken ?? null,
+    driverStatus: input.driverStatus ?? 'unverified',
+    createdAt:    input.now ?? new Date(),
   };
 }

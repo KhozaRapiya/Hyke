@@ -17,14 +17,40 @@ import {
 // ── Users ────────────────────────────────────────────────────────────────────
 
 export const users = pgTable('users', {
-  id:        text('id').primaryKey(),
-  phone:     text('phone').notNull().unique(),
-  name:      text('name'),
+  id:           text('id').primaryKey(),
+  phone:        text('phone').notNull().unique(),
+  name:         text('name'),
   /** UserRole: 'rider' | 'driver' */
-  role:      text('role').notNull().default('rider'),
+  role:         text('role').notNull().default('rider'),
   /** Expo push notification token — null until the user registers from a device. */
-  pushToken: text('push_token'),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  pushToken:    text('push_token'),
+  /**
+   * Denormalised driver verification status for fast online-checks.
+   * DriverVerificationStatus: 'unverified' | 'pending' | 'under_review' | 'approved' | 'rejected'
+   */
+  driverStatus: text('driver_status').notNull().default('unverified'),
+  createdAt:    timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ── Driver Verifications ──────────────────────────────────────────────────────
+
+export const driverVerifications = pgTable('driver_verifications', {
+  id:              text('id').primaryKey(),
+  driverId:        text('driver_id').notNull().references(() => users.id),
+  idDocumentUrl:   text('id_document_url').notNull(),
+  licenceUrl:      text('licence_url').notNull(),
+  vehiclePhotoUrl: text('vehicle_photo_url').notNull(),
+  selfieUrl:       text('selfie_url').notNull(),
+  idNumber:        text('id_number').notNull(),
+  /**
+   * DriverVerificationStatus (excluding 'unverified'):
+   * 'pending' | 'under_review' | 'approved' | 'rejected'
+   */
+  status:          text('status').notNull().default('pending'),
+  /** Admin notes — required when rejecting, optional on approval. */
+  notes:           text('notes'),
+  submittedAt:     timestamp('submitted_at', { withTimezone: true }).notNull().defaultNow(),
+  reviewedAt:      timestamp('reviewed_at', { withTimezone: true }),
 });
 
 // ── OTPs ─────────────────────────────────────────────────────────────────────

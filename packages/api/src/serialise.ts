@@ -10,6 +10,7 @@ import type {
   DriverOffer,
   Booking,
   User,
+  DriverVerification,
 } from '@hyke/core';
 
 /** Convert bigint cents → number. Safe for all realistic ZAR amounts. */
@@ -51,11 +52,28 @@ export function serialiseOffer(o: DriverOffer) {
 
 export function serialiseUser(u: User) {
   return {
-    id:        u.id,
-    phone:     u.phone,
-    name:      u.name,
-    role:      u.role,
-    createdAt: u.createdAt.toISOString(),
+    id:           u.id,
+    phone:        u.phone,
+    name:         u.name,
+    role:         u.role,
+    driverStatus: u.driverStatus,
+    createdAt:    u.createdAt.toISOString(),
+  };
+}
+
+export function serialiseDriverVerification(v: DriverVerification) {
+  return {
+    id:              v.id,
+    driverId:        v.driverId,
+    idDocumentUrl:   v.idDocumentUrl,
+    licenceUrl:      v.licenceUrl,
+    vehiclePhotoUrl: v.vehiclePhotoUrl,
+    selfieUrl:       v.selfieUrl,
+    idNumber:        v.idNumber,
+    status:          v.status,
+    notes:           v.notes,
+    submittedAt:     v.submittedAt.toISOString(),
+    reviewedAt:      v.reviewedAt ? v.reviewedAt.toISOString() : null,
   };
 }
 

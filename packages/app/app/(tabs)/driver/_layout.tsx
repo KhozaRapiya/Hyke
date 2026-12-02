@@ -15,6 +15,7 @@ export default function DriverStack() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="[tripId]" />
+      <Stack.Screen name="verify" />
     </Stack>
   );
 }

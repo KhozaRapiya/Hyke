@@ -12,3 +12,4 @@ export * from './offer.js';
 export * from './booking.js';
 export * from './user.js';
 export * from './otp.js';
+export * from './driver-verification.js';

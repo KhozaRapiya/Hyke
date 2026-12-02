@@ -10,12 +10,34 @@ const BASE_URL =
 
 // ── Shared response types (mirror packages/api/src/serialise.ts) ───────────
 
+export type DriverVerificationStatus =
+  | 'unverified'
+  | 'pending'
+  | 'under_review'
+  | 'approved'
+  | 'rejected';
+
 export interface ApiUser {
-  id:        string;
-  phone:     string;
-  name:      string | null;
-  role:      'rider' | 'driver';
-  createdAt: string;
+  id:           string;
+  phone:        string;
+  name:         string | null;
+  role:         'rider' | 'driver';
+  driverStatus: DriverVerificationStatus;
+  createdAt:    string;
+}
+
+export interface ApiDriverVerification {
+  id:              string;
+  driverId:        string;
+  idDocumentUrl:   string;
+  licenceUrl:      string;
+  vehiclePhotoUrl: string;
+  selfieUrl:       string;
+  idNumber:        string;
+  status:          Exclude<DriverVerificationStatus, 'unverified'>;
+  notes:           string | null;
+  submittedAt:     string;
+  reviewedAt:      string | null;
 }
 
 export interface ApiMoney {
@@ -134,6 +156,34 @@ export function savePushToken(token: string, pushToken: string) {
     method: 'POST',
     token,
     body: JSON.stringify({ token: pushToken }),
+  });
+}
+
+// ── Driver verification ────────────────────────────────────────────────────
+
+export interface DriverStatusResponse {
+  driverStatus: DriverVerificationStatus;
+  verification: ApiDriverVerification | null;
+}
+
+export function getDriverStatus(token: string) {
+  return request<DriverStatusResponse>('/me/driver/status', { token });
+}
+
+export function submitDriverDocuments(
+  token: string,
+  body: {
+    idDocumentUrl:   string;
+    licenceUrl:      string;
+    vehiclePhotoUrl: string;
+    selfieUrl:       string;
+    idNumber:        string;
+  },
+) {
+  return request<ApiDriverVerification>('/me/driver/documents', {
+    method: 'POST',
+    token,
+    body: JSON.stringify(body),
   });
 }
 
